@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FishFeed</title>
+<style>
+:root{--bg:#e9f0ef;--card:#fff;--ink:#0f2a33;--mute:#587079;--line:#d3dfdf;--water:#1b8fa6;--food:#d9992b;--ok:#2f9e6e;--bad:#e0522f;--warn:#c98a00;--r:16px}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1a20;--card:#12262e;--ink:#e6f1f2;--mute:#8aa4ad;--line:#23404a}}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.45 system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+header{display:flex;align-items:center;gap:14px;padding:14px 24px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{font-size:20px;letter-spacing:-.01em}
+header svg{width:34px;height:34px;color:var(--water)}
+.grow{flex:1}
+.pill{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--bad)}
+.online .dot{background:var(--ok);box-shadow:0 0 0 4px #2f9e6e33}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 16px;border-radius:10px}
+button:hover:not(:disabled){border-color:var(--water)}
+button.primary{background:var(--water);border-color:var(--water);color:#fff}
+button.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+#alerts{display:flex;flex-wrap:wrap;gap:8px;padding:14px 24px 0}
+.chip{padding:5px 12px;border-radius:99px;font-size:13px;font-weight:600;background:#e0522f22;color:var(--bad)}
+.chip.ok{background:#2f9e6e22;color:var(--ok)}.chip.warn{background:#e0a10022;color:var(--warn)}
+main{display:grid;gap:16px;padding:16px 24px 32px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.wide{grid-column:span 2}@media(max-width:760px){.wide{grid-column:auto}}
+h2{font-size:15px;margin-bottom:16px}
+.mute{color:var(--mute);font-size:13px}
+.offline .esp{opacity:.5;pointer-events:none}
+/* cảm biến */
+.sensors{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-end}
+.tank{position:relative;width:84px;height:170px;border:2px solid var(--line);border-radius:12px 12px 20px 20px;overflow:hidden;background:var(--bg)}
+.fill{position:absolute;inset:auto 0 0;height:0;background:var(--c);transition:height .8s ease,background .3s}
+.mark{position:absolute;left:0;right:0;border-top:2px dashed var(--ink);opacity:.5}
+.mark::after{content:attr(data-t);position:absolute;right:4px;top:-16px;font-size:10px}
+.big{font-size:42px;font-weight:700;line-height:1}.big small{font-size:18px;color:var(--mute)}
+.meter{display:flex;flex-direction:column;gap:6px;min-width:150px}
+.track{position:relative;height:10px;border-radius:6px;background:var(--bg);overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--c,var(--water));transition:width .6s}
+.track.m{overflow:visible}.track.m b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+/* điều khiển */
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.switch{width:46px;height:26px;appearance:none;border-radius:13px;background:var(--line);position:relative;cursor:pointer;transition:.2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.switch:checked{background:var(--ok)}.switch:checked::after{left:23px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:8px 16px}.facts dd{font-weight:600;text-align:right}
+/* biểu đồ bữa ăn */
+.bars{display:flex;align-items:flex-end;gap:10px;height:170px}
+.bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:12px;gap:4px}
+.bar i{width:100%;max-width:44px;background:var(--food);border-radius:6px 6px 0 0;transition:height .5s}
+.empty{color:var(--mute);margin:auto}
+/* cài đặt */
+.settings{display:grid;gap:28px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.set label{display:flex;justify-content:space-between;font-size:14px;margin-top:14px}
+.set output{font-weight:700}
+input[type=range]{width:100%;accent-color:var(--water)}
+/* demo AI */
+.demo{display:grid;gap:20px;grid-template-columns:minmax(0,3fr) minmax(240px,2fr)}@media(max-width:760px){.demo{grid-template-columns:1fr}}
+video{width:100%;border-radius:12px;background:#000;aspect-ratio:16/9}
+.prob{display:grid;grid-template-columns:64px 1fr 48px;gap:8px;align-items:center;font-size:13px;margin-top:8px}
+#toast{position:fixed;bottom:20px;left:50%;translate:-50% 0;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;opacity:0;transition:.3s;pointer-events:none}
+#toast.on{opacity:1}
+dialog{margin:auto;border:1px solid var(--line);border-radius:var(--r);padding:24px;background:var(--card);color:var(--ink);width:min(420px,92vw)}
+dialog::backdrop{background:#0008}
+dialog input[type=text]{width:100%;padding:9px;margin:6px 0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+select{font:inherit;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body class="offline">
+<header>
+  <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M3 16c4-7 12-9 19-5l5-4v18l-5-4c-7 4-15 2-19-5zm17-2a1.6 1.6 0 1 0 0 .01z"/></svg>
+  <h1>FishFeed</h1><span class="grow"></span>
+  <span class="pill" id="conn"><i class="dot"></i><span id="connText">Đang kết nối…</span></span>
+</header>
+<div id="alerts"></div>
+
+<main>
+  <section class="card wide esp"><h2>Cảm biến</h2>
+    <div class="sensors">
+      <div class="sensors"><div class="tank" id="tFood" style="--c:var(--food)"><i class="mark" data-t="thấp"></i><i class="mark" data-t="đầy"></i><div class="fill"></div></div>
+        <div><div class="mute">Thức ăn còn lại</div><div class="big" id="vFood">--</div></div></div>
+      <div class="sensors"><div class="tank" id="tWater" style="--c:var(--water)"><i class="mark" data-t="thấp"></i><i class="mark" data-t="đầy"></i><div class="fill"></div></div>
+        <div><div class="mute">Mực nước</div><div class="big" id="vWater">--</div></div></div>
+      <div class="stack grow" style="min-width:220px">
+        <div class="meter"><div class="mute">Độ đục nước</div><div class="big" id="vDirty">--</div>
+          <div class="track m" id="tDirty"><i></i><b></b></div></div>
+        <div class="meter"><div class="mute">Góc mở servo: <b id="vServo">--</b></div>
+          <div class="track" id="tServo" style="--c:var(--food)"><i></i></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card esp"><h2>Điều khiển</h2>
+    <div class="row"><b>Cho ăn tự động</b><button class="primary" id="auto">Cho ăn tự động</button></div>
+    <div class="row"><b>Cho ăn thủ công</b><input type="checkbox" class="switch" id="manual" aria-label="Cho ăn thủ công"></div>
+    <div class="row"><b>Thay nước</b><input type="checkbox" class="switch" id="water" aria-label="Thay nước"></div>
+    <div class="row"><b>Dừng tất cả / Reset lỗi</b><button class="danger" id="stop">Dừng</button></div>
+    <p class="mute" id="hint"></p>
+  </section>
+
+  <section class="card esp"><h2>Trạng thái hệ thống</h2>
+    <dl class="facts">
+      <dt>Cho ăn</dt><dd id="sFeed">--</dd><dt>Thay nước</dt><dd id="sWater">--</dd>
+      <dt>AI nhận định</dt><dd id="sAI">--</dd><dt>Số bữa tự động</dt><dd id="sFeedCount">--</dd>
+      <dt>Số lần thay nước</dt><dd id="sWaterCount">--</dd><dt>Lỗi</dt><dd id="sFault">--</dd>
+    </dl>
+  </section>
+
+  <section class="card wide esp"><h2>Thức ăn đã dùng mỗi bữa (cm)</h2><div class="bars" id="meals"></div></section>
+
+  <section class="card wide esp"><h2>Cài đặt</h2><div class="settings" id="settings"></div></section>
+
+  <section class="card wide"><h2>Demo AI: video và âm thanh</h2>
+    <div class="demo">
+      <div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+          <select id="buoi" aria-label="Chọn buổi"><option value="1">Buổi 1 (20 clip)</option><option value="2">Buổi 2 (22 clip)</option></select>
+          <button class="primary" id="arm">Bật video / âm thanh</button>
+        </div>
+        <video id="video" playsinline preload="metadata"></video>
+        <p class="mute" id="demoNote" style="margin-top:10px"></p>
+      </div>
+      <div>
+        <div class="mute">AI nhận định</div><div class="big" id="aiLevel">CHỜ AUTO</div>
+        <div id="aiProbs"></div>
+        <dl class="facts" style="margin-top:16px"><dt>Servo</dt><dd id="aiServo">--</dd><dt>Clip</dt><dd id="aiClip">--</dd><dt>Cửa sổ AI</dt><dd id="aiWin">--</dd></dl>
+      </div>
+    </div>
+    <p class="mute" style="margin-top:12px">Thứ tự: chọn buổi, bật video/âm thanh, rồi bấm “Cho ăn tự động”.</p>
+  </section>
+</main>
+
+<div id="toast" role="status"></div>
+
+<script>
+
+const $ = (s) => document.querySelector(s);
+// Dashboard, API va AI cung duoc phuc vu boi mot Python Server.
+const Config = { esp: '', ai: location.origin };
+
+const Label = {
+  feed: { IDLE: 'Nghỉ', AUTO: 'Tự động', MANUAL: 'Thủ công' },
+  water: { IDLE: 'Bình thường', DRAIN: 'Đang xả', PAUSE: 'Tạm dừng', FILL: 'Đang bơm', RELIEF: 'Xả bớt' },
+  ai: { NONE: 'Chờ dữ liệu', STRONG: 'Ăn mạnh', MEDIUM: 'Ăn vừa', WEAK: 'Ăn yếu' },
+  fault: { NONE: 'Không có', FOOD_SENSOR: 'Lỗi cảm biến thức ăn', WATER_SENSOR: 'Lỗi cảm biến nước',
+    BAD_START: 'Không đủ điều kiện thay nước', DRAIN_TIMEOUT: 'Xả nước quá thời gian',
+    FILL_TIMEOUT: 'Bơm nước quá thời gian', AI_TIMEOUT: 'Mất dữ liệu AI' },
+};
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.id); toast.id = setTimeout(() => t.classList.remove('on'), 2600);
+}
+
+/* ===== Api: giao tiếp với ESP32 ===== */
+const Api = {
+  async call(path, body) {
+    const opt = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' };
+    const r = await fetch(Config.esp + path, opt);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  },
+  status: () => Api.call('/api/status'),
+  cmd: (cmd, on) => Api.call('/api/cmd', { cmd, on }),
+  set: (patch) => Api.call('/api/settings', patch),
+};
+
+/* ===== Settings: slider và ràng buộc giữa các ngưỡng ===== */
+const Settings = {
+  groups: {
+    'Cho ăn': [['WeakSeconds', 'Tắt khi ăn yếu kéo dài', 1, 30, 'giây'], ['MaxFoodDropPct', 'Tối đa mỗi bữa', 1, 50, '% kho'], ['ManualPWM', 'Góc mở servo thủ công', 0, 100, '%']],
+    'Nước': [['DirtyThreshold', 'Ngưỡng báo nước đục', 1, 100, '%'], ['WATER_LOW_PCT', 'Mực nước thấp', 0, 100, '%'], ['WATER_HIGH_PCT', 'Mực nước đầy', 0, 100, '%']],
+    'Kho thức ăn': [['FOOD_LOW_PCT', 'Báo sắp hết', 0, 100, '%'], ['FOOD_HIGH_PCT', 'Mức đầy', 0, 100, '%']],
+  },
+  lowOf: { WATER_HIGH_PCT: 'WATER_LOW_PCT', FOOD_HIGH_PCT: 'FOOD_LOW_PCT' }, // mức đầy phải lớn hơn mức thấp
+  units: {},
+
+  build() {
+    $('#settings').innerHTML = Object.entries(this.groups).map(([title, items]) =>
+      `<div class="set"><b>${title}</b>${items.map(([k, name, min, max, unit]) => {
+        this.units[k] = unit;
+        return `<label for="s-${k}">${name}<output id="o-${k}"></output></label><input type="range" id="s-${k}" min="${min}" max="${max}" data-key="${k}">`;
+      }).join('')}</div>`).join('');
+    document.querySelectorAll('#settings input').forEach((el) => {
+      el.oninput = () => this.clamp(el);
+      el.onchange = () => this.save(el);
+    });
+  },
+  value: (k) => Number($('#s-' + k).value),
+  show(el) { $('#o-' + el.dataset.key).textContent = el.value + ' ' + this.units[el.dataset.key]; },
+  clamp(el) {
+    const k = el.dataset.key, low = this.lowOf[k], high = Object.keys(this.lowOf).find((h) => this.lowOf[h] === k);
+    if (low && +el.value <= this.value(low)) { el.value = this.value(low) + 1; toast('Mức đầy phải lớn hơn mức thấp'); }
+    if (high && +el.value >= this.value(high)) { el.value = this.value(high) - 1; toast('Mức thấp phải nhỏ hơn mức đầy'); }
+    this.show(el);
+  },
+  async save(el) {
+    try { await Api.set({ [el.dataset.key]: +el.value }); toast('Đã lưu cài đặt'); }
+    catch (e) { toast('Không lưu được: ' + e.message); }
+    Poll.now();
+  },
+  sync(values) { // không ghi đè slider đang được kéo
+    for (const [k, v] of Object.entries(values)) {
+      const el = $('#s-' + k);
+      if (el && el !== document.activeElement) { el.value = v; this.show(el); }
+    }
+  },
+};
+
+/* ===== View: vẽ trạng thái lên giao diện ===== */
+const View = {
+  pct: (v) => (v == null ? '--' : Math.round(v)),
+  tank(id, valId, pct, lo, hi, warn) {
+    const t = $(id);
+    t.querySelector('.fill').style.height = (pct ?? 0) + '%';
+    t.style.setProperty('--c', warn ? 'var(--bad)' : id === '#tFood' ? 'var(--food)' : 'var(--water)');
+    const [mLo, mHi] = t.querySelectorAll('.mark');
+    mLo.style.bottom = lo + '%'; mHi.style.bottom = hi + '%';
+    $(valId).innerHTML = `${this.pct(pct)}<small>%</small>`;
+  },
+  render(s) {
+    const c = s.settings, lowFood = s.foodPct != null && s.foodPct <= c.FOOD_LOW_PCT;
+    const dirty = s.dirtyPct != null && s.dirtyPct >= c.DirtyThreshold;
+    this.tank('#tFood', '#vFood', s.foodPct, c.FOOD_LOW_PCT, c.FOOD_HIGH_PCT, lowFood);
+    this.tank('#tWater', '#vWater', s.waterPct, c.WATER_LOW_PCT, c.WATER_HIGH_PCT, s.waterPct != null && s.waterPct <= c.WATER_LOW_PCT);
+    $('#vDirty').innerHTML = `${this.pct(s.dirtyPct)}<small>%</small>`;
+    $('#tDirty').style.setProperty('--c', dirty ? 'var(--bad)' : 'var(--ok)');
+    $('#tDirty i').style.width = (s.dirtyPct ?? 0) + '%';
+    $('#tDirty b').style.left = c.DirtyThreshold + '%';
+    $('#vServo').textContent = this.pct(s.servoPct) + '%';
+    $('#tServo i').style.width = (s.servoPct ?? 0) + '%';
+
+    $('#sFeed').textContent = Label.feed[s.feed];
+    $('#sWater').textContent = Label.water[s.water];
+    $('#sAI').textContent = Label.ai[s.ai] + (s.ai !== 'NONE' ? ` (${s.confidence}%)` : '');
+    $('#sFeedCount').textContent = s.feedCount;
+    $('#sWaterCount').textContent = s.waterCount;
+    $('#sFault').textContent = Label.fault[s.fault];
+
+    this.alerts([dirty && ['bad', 'Nước vượt ngưỡng đục'], lowFood && ['warn', 'Thức ăn sắp hết'], s.fault !== 'NONE' && ['bad', Label.fault[s.fault]]]);
+    this.controls(s, lowFood);
+    this.meals(s.meals);
+    Settings.sync(c);
+  },
+  alerts(list) {
+    const on = list.filter(Boolean);
+    $('#alerts').innerHTML = on.length ? on.map(([k, t]) => `<span class="chip ${k}">${t}</span>`).join('') : '<span class="chip ok">Hệ thống bình thường</span>';
+  },
+  controls(s, lowFood) { // cùng điều kiện với firmware: chỉ một tác vụ chạy tại một thời điểm
+    const free = s.feed === 'IDLE' && s.water === 'IDLE', canFeed = free && !lowFood;
+    $('#manual').checked = s.feed === 'MANUAL';
+    $('#water').checked = s.water !== 'IDLE';
+    $('#auto').textContent = s.feed === 'AUTO' ? 'Dừng cho ăn tự động' : 'Cho ăn tự động';
+    $('#auto').disabled = !(s.feed === 'AUTO' || canFeed);
+    $('#manual').disabled = !(s.feed === 'MANUAL' || canFeed);
+    $('#water').disabled = !(s.water !== 'IDLE' || free);
+    $('#hint').textContent = s.water !== 'IDLE' ? 'Đang thay nước, chưa thể cho ăn.'
+      : s.feed !== 'IDLE' ? 'Đang cho ăn, chưa thể thay nước.'
+      : lowFood ? 'Thức ăn sắp hết, không thể cho ăn.' : '';
+  },
+  meals(list) {
+    const max = Math.max(1, ...list.map((m) => m.used));
+    $('#meals').innerHTML = list.length
+      ? list.map((m) => `<div class="bar"><span>${m.used.toFixed(1)}</span><i style="height:${(m.used / max) * 80}%"></i><span class="mute">#${new Date(m.recordedAt).toLocaleString('vi-VN')}</span></div>`).join('')
+      : '<p class="empty">Chưa có bữa ăn tự động nào.</p>';
+  },
+  online(on) {
+    document.body.classList.toggle('offline', !on);
+    $('#conn').classList.toggle('online', on);
+    $('#connText').textContent = on ? 'Đã kết nối ESP32' : 'Mất kết nối ESP32';
+  },
+};
+
+/* ===== Poll: cập nhật trạng thái từ ESP32 mỗi giây ===== */
+const Poll = {
+  fails: 0, timer: 0,
+  async tick() {
+    try { View.render(await Api.status()); this.fails = 0; View.online(true); }
+    catch { if (++this.fails >= 2) View.online(false); }
+    this.timer = setTimeout(() => this.tick(), 1000);
+  },
+  now() { clearTimeout(this.timer); this.tick(); },
+};
+
+/* ===== Điều khiển: lệnh gửi đi, trạng thái thật do ESP32 trả về ===== */
+const act = (fn) => async () => {
+  try { await fn(); } catch (e) { toast('Không gửi được lệnh: ' + e.message); }
+  Poll.now();
+};
+$('#auto').onclick = act(() => Api.cmd('AUTO'));
+$('#stop').onclick = act(() => Api.cmd('STOP'));
+$('#manual').onchange = act(() => Api.cmd('MANUAL_FEED', $('#manual').checked));
+$('#water').onchange = act(() => Api.cmd('WATER', $('#water').checked));
+
+/* ===== Demo: video + âm thanh và kết quả AI (server Python) ===== */
+const Demo = {
+  v: $('#video'), session: null, runId: null, armed: false, lastT: -1, lastAt: 0,
+  levels: ['STRONG', 'MEDIUM', 'WEAK'],
+  note: (t) => { $('#demoNote').textContent = t; },
+  async api(path, opt) {
+    const r = await fetch(Config.ai + path, { cache: 'no-store', ...opt });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+    return j;
+  },
+  src: () => `${Config.ai}/media?buoi=${$('#buoi').value}`,
+  init() {
+    $('#aiProbs').innerHTML = this.levels.map((l) => `<div class="prob"><span>${l}</span><div class="track"><i id="p-${l}"></i></div><b id="n-${l}">--</b></div>`).join('');
+    this.v.src = this.src();
+    this.v.addEventListener('timeupdate', () => this.report());
+    this.v.addEventListener('ended', () => this.report(true));
+    $('#buoi').onchange = () => this.choose();
+    $('#arm').onclick = () => this.arm();
+    this.poll();
+  },
+  async choose() {
+    try {
+      await this.api('/choose', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ buoi: Number($('#buoi').value) })
+      });
+      this.v.pause(); this.v.src = this.src(); this.v.load();
+      this.session = null; this.runId = null; this.lastT = -1; this.armed = false;
+      this.note('Đã chọn buổi ' + $('#buoi').value + '. Bấm “Bật video / âm thanh”.');
+    } catch (e) { this.note('Không đổi được buổi: ' + e.message); }
+  },
+  arm() { // phải gọi play() ngay trong lúc người dùng bấm để trình duyệt cho phép âm thanh
+    this.v.muted = false;
+    this.v.play().then(() => {
+      this.v.pause(); this.v.currentTime = 0; this.armed = true;
+      this.note('Đã bật video và âm thanh. Bây giờ bấm “Cho ăn tự động”.');
+    }).catch((e) => this.note('Trình duyệt chặn phát video: ' + e.message));
+  },
+  report(force = false) { // báo cho server biết video đã phát tới đâu: AI chỉ đọc phần đã phát
+    const v = this.v, now = performance.now();
+    if (this.session === null || this.runId === null || !this.armed) return;
+    if (!force && (v.paused || v.seeking || v.readyState < 2)) return;
+    if (!force && (now - this.lastAt < 200 || v.currentTime - this.lastT < 0.1)) return;
+    this.lastAt = now; this.lastT = v.currentTime;
+    this.api('/playback', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        session: this.session,
+        run_id: this.runId,
+        time: v.currentTime
+      }) }).catch(() => {});
+  },
+  async poll() {
+    try { this.render(await this.api('/status')); }
+    catch (e) { this.note('Không đọc được server AI: ' + e.message); }
+    setTimeout(() => this.poll(), 300);
+  },
+  render(s) {
+    $('#buoi').disabled = s.active;
+    if (!s.active) {
+      this.v.pause();
+      if (s.finished) this.note('Hết playlist. Tắt AUTO rồi bật lại để chạy phiên mới.');
+    } else {
+      if (this.session !== s.session || this.runId !== s.run_id) {
+        this.session = s.session;
+        this.runId = s.run_id;
+        this.lastT = -1;
+        this.v.pause();
+        this.v.currentTime = 0;
+      }
+      if (this.armed && this.v.paused && this.v.readyState >= 2) this.v.play().catch(() => { this.armed = false; this.note('Cần bấm lại “Bật video / âm thanh”.'); });
+      this.note(`Buổi ${s.buoi} | Phiên ${s.session}`);
+    }
+    $('#aiLevel').textContent = s.finished ? 'HOÀN TẤT' : !s.active ? 'CHỜ AUTO' : s.pending ? 'ĐANG PHÂN TÍCH…' : `${s.level} | ${s.confidence}%`;
+    this.levels.forEach((l) => { $('#p-' + l).style.width = s.probabilities[l] + '%'; $('#n-' + l).textContent = s.probabilities[l] + '%'; });
+    $('#aiServo').textContent = s.servo_pct + '%' + (s.pending ? ' (tạm)' : '');
+    $('#aiClip').textContent = s.active || s.finished ? `${Math.min(s.index + 1, s.total)}/${s.total} | ${s.elapsed.toFixed(1)}s` : '--';
+    $('#aiWin').textContent = s.window_end === null ? 'Chưa đủ 2 giây dữ liệu'
+      : `${s.window_start.toFixed(1)}–${s.window_end.toFixed(1)}s, trễ ${s.lag.toFixed(1)}s${s.stale ? ' (kết quả cũ)' : ''}${s.error ? ' | Lỗi: ' + s.error : ''}`;
+  },
+};
+
+Settings.build();
+Demo.init();
+Poll.tick();
+</script>
+</body>
+</html>

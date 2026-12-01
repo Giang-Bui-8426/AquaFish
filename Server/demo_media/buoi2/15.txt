@@ -1,0 +1,1 @@
+C:\Users\ADMIN\Documents\PlatformIO\Projects\AquaFish\Server\dataset\weak\video\ca_an_34.mp4 | C:\Users\ADMIN\Documents\PlatformIO\Projects\AquaFish\Server\dataset\weak\audio\ca_an_34.wav

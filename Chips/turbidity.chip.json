@@ -1,0 +1,16 @@
+
+{
+  "name": "Turbidity Sensor",
+  "author": "AquaFeed AIoT",
+  "pins": ["VCC", "GND", "AO", "DO"],
+  "controls": [
+    {
+      "id": "doBan",
+      "label": "Do ban nuoc (%)",
+      "type": "range",
+      "min": 0,
+      "max": 100,
+      "step": 1
+    }
+  ]
+}

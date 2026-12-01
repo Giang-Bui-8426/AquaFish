@@ -1,0 +1,8 @@
+[wokwi]
+version = 1
+firmware = "Firmware/esp32dev/firmware.bin"
+elf = "Firmware/esp32dev/firmware.elf"
+
+[[chip]]
+name = "turbidity"
+binary = "Chips/turbidity.chip.wasm"

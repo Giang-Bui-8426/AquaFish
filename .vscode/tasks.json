@@ -1,0 +1,22 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Start AquaFish Server",
+            "type": "process",
+            "command": "python",
+            "args": ["HTTP.py"],
+            "options": {
+                "cwd": "${workspaceFolder}/Server",
+                "env": {
+                    "PATH": "${workspaceFolder}/bin;${env:PATH}"
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated"
+            },
+            "problemMatcher": []
+        }
+    ]
+}
